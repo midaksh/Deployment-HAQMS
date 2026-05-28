@@ -1,98 +1,151 @@
-# HAQMS: Hospital Appointment & Queue Management System
+# HAQMS - Hospital Appointment & Queue Management System
 
-Welcome to **HAQMS (Hospital Appointment & Queue Management System)**. This is a fully functional, deliberately imperfect full-stack web application designed for engineering internship candidate evaluations. 
+## What This Project Is
+HAQMS is a full-stack hospital operations platform for managing patient registration, appointment booking, walk-ins, live queue calling, consultation status sync, and patient history records.
 
-Candidates are tasked with auditing the codebase to identify, debug, profile, secure, and optimize performance bottlenecks, memory leaks, concurrency issues, and security vulnerabilities.
-
----
-
-## 🛠️ Tech Stack
-- **Frontend**: Next.js (App Router, Tailwind CSS, Lucide icons, Context API)
-- **Backend**: Node.js + Express
-- **Database & ORM**: PostgreSQL + Prisma ORM
-- **Process Management**: Docker Compose (Optional local PostgreSQL helper)
+It supports three roles:
+- **Admin**
+- **Receptionist**
+- **Doctor**
 
 ---
 
-## 🚀 Getting Started & Setup
+## Complete Documentation
+- Notion documentation: [Figital Labs Assignment](https://www.notion.so/Figital-Labs-Assignment-36d804b9116f8084b377c5f8f68dc50e?source=copy_link)
 
-Follow these steps to spin up the local development workspace:
+---
 
-### 1. Auto-Install Dependencies
-Run the included workspace orchestrator bootstrap script to install packages in the root, frontend, and backend packages:
+## Project Live Link
+- **Click here ->** [https://midaksh-haqms-live.vercel.app/login](https://midaksh-haqms-live.vercel.app/login)
+
+---
+
+## Tech Stack
+
+### Frontend
+- Next.js (App Router)
+- React
+- Tailwind CSS
+- Lucide Icons
+- Context API
+
+### Backend
+- Node.js
+- Express.js
+- JWT Authentication
+- bcryptjs
+
+### Database & ORM
+- PostgreSQL
+- Prisma ORM
+
+### Deployment
+- Frontend: Vercel
+- Backend + Database: Railway
+
+---
+
+## Issues Solved (Phases) and Fix Summary
+
+| Phase | Problem Heading | What Was Wrong | Fix Applied (Simple Summary) |
+|---|---|---|---|
+| Phase 1 - Security | SQL Injection Risk | Raw query interpolation could be abused. | Switched to parameterized/Prisma-safe query patterns. |
+| Phase 1 - Security | Weak JWT Validation | Token verification path had insecure behavior. | Enforced strict secret-based token verification and expiry checks. |
+| Phase 1 - Security | Auth/Role Bypass Risk | Privileged actions were not consistently protected. | Added and aligned role-based authorization checks for admin-only actions. |
+| Phase 1 - Security | Sensitive Logging | Security-sensitive details could leak into logs/responses. | Standardized responses to generic errors and kept details server-side only. |
+| Phase 2 - Backend Performance | N+1 Query Pattern | Listing APIs made repeated per-row DB calls. | Replaced with includes/batched queries to reduce DB trips. |
+| Phase 2 - Backend Performance | Sequential Slow Calls | Independent async work ran in sequence. | Used parallel async execution where safe to improve response time. |
+| Phase 2 - Backend Performance | Slow Reporting Aggregation | Reports did heavy work in app loops. | Moved aggregation logic to DB-side grouping for faster results. |
+| Phase 2 - Concurrency | Queue Token Race Condition | Concurrent check-ins could conflict in token assignment. | Added transaction + advisory lock based flow for safe token generation. |
+| Phase 3 - Database | Missing Indexes | Common filters/scans were slower than needed. | Added Prisma indexes on frequently queried fields. |
+| Phase 3 - Database | Pagination in Memory | Patient listing logic did too much in app memory. | Shifted filtering/pagination to DB-level query params. |
+| Phase 3 - Database Integrity | Patient Delete Failed (FK Restrict) | Admin delete could fail if linked history existed. | Added transactional cascade delete of related queue/appointments before patient delete. |
+| Phase 4 - Frontend Stability | Queue Polling Memory Leak | Interval cleanup was missing. | Added proper cleanup on unmount to stop orphan polling. |
+| Phase 4 - Frontend Stability | Hook Order Crash | Conditional flows caused hook mismatch errors. | Refactored to stable hook execution order and guarded loading states. |
+| Phase 4 - Frontend Stability | Doctors List Runtime Error | Non-array response caused `.map()` crash. | Added token guard and array validation before rendering. |
+| Phase 5 - Feature Completion | Missing History Page | Patient history link led to missing page/404. | Implemented `patients/[id]/history-records` page with role guard + data fetch. |
+| Phase 5 - Business Logic | Walk-in Not Synced with Appointment | Walk-ins could create queue entries without proper appointment linkage. | Resolved check-in flow to attach/reuse/create appointment consistently. |
+| Phase 5 - Business Logic | Queue/Schedule Status Drift | Queue completion didn’t always reflect in appointment status. | Synced queue status updates to linked appointment state. |
+| UI Redesign | Readability and Contrast Issues | Prior UI had low contrast and inconsistent visual hierarchy. | Redesigned theme, typography, cards, tabs, buttons, and form readability while keeping layout structure. |
+
+---
+
+## Run in Development
+
+### 1) Install dependencies
 ```bash
-chmod +x setup.sh
-./setup.sh
+npm install
+npm install --prefix backend
+npm install --prefix frontend
 ```
 
-### 2. Launch the Database
-You need a running PostgreSQL server. If you have Docker installed, you can spin up the preconfigured container:
+### 2) Configure backend environment
+Create `backend/.env` using `backend/.env.example` and set:
+```env
+DATABASE_URL=postgresql://<user>:<password>@localhost:5432/haqms?schema=public
+JWT_SECRET=<your_jwt_secret>
+PORT=5002
+```
+
+### 3) Start PostgreSQL
 ```bash
 docker-compose up -d
 ```
-Alternatively, configure your local PostgreSQL server and update the connection URL in `backend/.env`:
-```env
-DATABASE_URL="postgresql://<user>:<password>@localhost:5432/haqms?schema=public"
-```
 
-### 3. Deploy Schema & Seed Mock Data
-Apply Prisma schema migrations to the database and populate it with pre-built mock records (including administrative logins, medical histories, physician slots, and queue tokens):
+### 4) Apply migrations and seed data
 ```bash
 npm run db:setup --prefix backend
 ```
 
-### 4. Boot Dev Servers
-Launch both the Next.js development client (port `3000`) and the Express API server (port `5000`) concurrently using:
+### 5) Start app (frontend + backend)
 ```bash
 npm run dev
 ```
 
----
-
-## 🔑 Pre-Seeded Accounts
-The database seed script populates the database with default accounts (All passwords are **`password123`**):
-
-| Role | Email | Purpose / Flow Testing |
-|---|---|---|
-| **Administrator** | `admin@haqms.com` | Access system reports, view audit logs, view full physician registries |
-| **Receptionist** | `reception1@haqms.com` | Register patients, book slots, perform direct queue check-in |
-| **Doctor** | `doctor1@haqms.com` | View daily patient worklist, manage active calling monitors, read history |
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:5002`
 
 ---
 
-## 🎯 Internship Evaluation Tasks
+## Deployment (Vercel + Railway)
 
-As an internship candidate, your evaluation is divided into five core objectives:
+### 1) Push project to GitHub
+```bash
+git add .
+git commit -m "Deploy-ready HAQMS"
+git push
+```
 
-### 🔍 Challenge 1: Security Audit
-Identify and patch several production-level security bugs:
-- **Credential Logging**: Find where raw user passwords are logged in plain text.
-- **Leaky Token Signature**: Audit how JWTs are signed, stored, and verified.
-- **SQL Injection**: Locate the search input vulnerable to SQL injection and rewrite it using parameterized queries.
-- **Bypassed Authorization**: Find the admin action endpoint that fails to enforce actual role authorizations.
+### 2) Deploy backend on Railway
+- Set backend service root directory to `backend`
+- Add environment variables:
+  - `DATABASE_URL`
+  - `JWT_SECRET`
+  - `NODE_ENV=production`
+  - `PORT=5002`
+  - `CORS_ORIGIN=<your_vercel_url>`
+- Run migration:
+```bash
+npx prisma migrate deploy
+```
+- Seed production DB (if needed):
+```bash
+npm run prisma:seed
+```
 
-### ⚡ Challenge 2: Backend Performance & Concurrency
-Analyze and optimize backend logic:
-- **N+1 Database Queries**: Identify the endpoint fetching core list elements but executing separate queries per row in a loop.
-- **Event-Loop Blocking**: Locate sequential async database queries where parallel triggers should be utilized.
-- **Slow aggregation endpoint**: Fix the slow nested report endpoint that locks the event loop.
-- **Check-in Token Race Condition**: Find why concurrent direct check-ins assign duplicate token numbers and patch it using transaction locks or auto-increment sequences.
+### 3) Deploy frontend on Vercel
+- Set frontend root directory to `frontend`
+- Add environment variable:
+```env
+NEXT_PUBLIC_API_BASE_URL=https://midaksh-haqms.up.railway.app/api
+```
 
-### 💾 Challenge 3: Database & Schema Optimization
-Refactor DB layers:
-- **Schema Vulnerabilities**: Locate the missing constraints that permit double-booking the same physician at the exact same millisecond slot.
-- **Missing Indices**: Add appropriate indices to speed up foreign key relationships and status filters under load.
-- **Paging Optimization**: Fix the listing route that performs in-memory pagination slicing instead of SQL pagination.
-
-### 🖥️ Challenge 4: Frontend Memory & React Optimization
-Examine frontend React components:
-- **Severe Memory Leak**: Navigate to the Live Public Queue Board (`/queue`). Mount and unmount it repeatedly. Find the leak in `src/app/queue/page.js` and patch it.
-- **Unnecessary Re-renders**: Optimize search input fields that trigger complete list re-renders on every single keystroke.
-- **NULL Value Application Crash**: Log in as a Doctor (`doctor1@haqms.com`), click on one of the patients with a blank medical history (e.g., Clark Kent or Bruce Wayne), and diagnose why the entire React app crashes on rendering.
-
-### 🏗️ Challenge 5: Incomplete Feature Delivery
-- **Resolve styled 404 error**: Clicking "View Diagnostic Reports Details (Legacy App)" on a patient profile triggers a 404 page. Your final task is to build out that missing page (`src/app/patients/[id]/history-records/page.js`) to fetch and render the patient clinical record.
+### 4) Final check
+- Verify login for all roles
+- Verify queue, booking, walk-in, status sync, reports, and history page
 
 ---
 
-Good luck! You will be evaluated based on the cleanliness, correctness, efficiency, and safety of your refactoring.
+## Developer Credits
+- LinkedIn: [https://www.linkedin.com/in/midakshpandita](https://www.linkedin.com/in/midakshpandita)
+- Email: [midakshpandita@gmail.com](mailto:midakshpandita@gmail.com)
