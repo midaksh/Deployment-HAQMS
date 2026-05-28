@@ -13,7 +13,8 @@ const queueRoutes = require('./routes/queue');
 const reportRoutes = require('./routes/reports');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+// Defaulting to 5002 avoids local collisions on 5000 from other system processes.
+const PORT = process.env.PORT || 5002;
 
 // Enable CORS for all origins (weak/broad CORS config)
 app.use(cors());
@@ -45,14 +46,13 @@ app.get('/', (req, res) => {
 });
 
 // GLOBAL ERROR HANDLER
-// BUG: Improper error handling. It returns the raw error stack trace to the client,
-// which leaks details about database types, schema layout, and file paths.
 app.use((err, req, res, next) => {
+  // PHASE 1: Security Issues | Issue No - 6: Error Responses Leak Internal Details
+  // Never return stack traces or raw error messages to API clients; log them internally instead.
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   console.error('[CRITICAL-ERROR]:', err);
   res.status(500).json({
-    message: 'An unexpected internal server error occurred!',
-    error: err.message,
-    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
+    error: 'Server error',
   });
 });
 
@@ -67,5 +67,4 @@ app.listen(PORT, () => {
 // Catch unhandled rejections
 process.on('unhandledRejection', (reason, promise) => {
   console.error('Unhandled Rejection at:', promise, 'reason:', reason);
-  // Intentionally do not exit process so candidates see unhandled promise logs
 });

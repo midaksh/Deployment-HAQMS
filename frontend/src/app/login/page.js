@@ -3,154 +3,130 @@
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
-import { User, Lock, Activity, Eye, EyeOff } from 'lucide-react';
+import { User, Lock, Activity, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 export default function Login() {
   const { login, error: authError, loading } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail]               = useState('');
+  const [password, setPassword]         = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  
-  // Local validation issues
   const [validationError, setValidationError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setValidationError('');
 
-    // INCONSISTENT VALIDATION BUG:
-    // Simple basic regex that is flawed (e.g. allows emails without domains)
-    // or doesn't restrict password length at all on client, but the backend might fail!
-    const emailRegex = /^[^\s@]+@[^\s@]+$/; // This is a standard regex, but let's see,
-    // junior dev wrote it to skip length check, letting empty or weak passwords through to the DB:
-    if (!email) {
-      setValidationError('Please enter your email address.');
-      return;
-    }
-    
-    if (!emailRegex.test(email)) {
-      setValidationError('Please enter a valid email format.');
-      return;
-    }
+    // INCONSISTENT VALIDATION BUG: flawed regex, no password length check
+    const emailRegex = /^[^\s@]+@[^\s@]+$/;
+    if (!email) { setValidationError('Please enter your email address.'); return; }
+    if (!emailRegex.test(email)) { setValidationError('Please enter a valid email format.'); return; }
 
-    // Notice we do NOT check password length here (even though registration requires it),
-    // causing inconsistent user experiences and letting brute force slide.
-    
     const result = await login(email, password);
-    if (!result.success) {
-      setValidationError(result.error || 'Invalid credentials');
-    }
+    if (!result.success) setValidationError(result.error || 'Invalid credentials');
   };
 
+  const err = validationError || authError;
+
   return (
-    <div className="flex flex-col min-h-screen justify-center items-center py-12 px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="inline-flex items-center gap-2 text-teal-600 dark:text-teal-400 font-extrabold text-3xl">
-          <Activity className="h-8 w-8 animate-pulse" />
-          HAQMS
+    <div className="flex flex-col min-h-screen items-center justify-center py-12 px-6">
+
+      {/* Logo + heading */}
+      <div className="text-center mb-8">
+        <Link href="/" className="inline-flex items-center gap-2 mb-6">
+          <span className="p-2 rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-500/30">
+            <Activity className="h-6 w-6" />
+          </span>
+          <span className="font-black text-2xl tracking-tight" style={{color:'#F5F5F7'}}>HAQMS</span>
         </Link>
-        <h2 className="mt-6 text-3xl font-extrabold text-slate-800 dark:text-slate-100">
-          Sign in to your account
-        </h2>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Or use one of the pre-seeded credentials in the README
-        </p>
+        <h1 className="text-3xl font-black tracking-tight" style={{color:'#F5F5F7'}}>Sign in</h1>
+        <p className="mt-2 text-sm" style={{color:'#9ca3b0'}}>Use your role credentials or the demo shortcuts below</p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="glass py-8 px-6 shadow-xl rounded-2xl border border-slate-200 dark:border-slate-800">
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            {/* Validation Display */}
-            {(validationError || authError) && (
-              <div className="p-3 text-sm bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-lg">
-                {validationError || authError}
+      {/* Card */}
+      <div className="w-full max-w-md glass rounded-2xl p-8 shadow-2xl">
+
+        {err && (
+          <div className="flex items-center gap-2.5 p-3 mb-5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {err}
+          </div>
+        )}
+
+        <form className="space-y-5" onSubmit={handleSubmit}>
+          {/* Email */}
+          <div>
+            <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-1.5">
+              Email Address
+            </label>
+            <div className="relative">
+              <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+                <User className="h-6 w-6" />
               </div>
-            )}
-
-            <div>
-              <label htmlFor="email" className="block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                Email Address
-              </label>
-              <div className="mt-1 relative rounded-lg shadow-sm">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <User className="h-5 w-5" />
-                </div>
-                <input
-                  id="email"
-                  name="email"
-                  type="text" // Inconsistent: using text instead of email type to disable native validations
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-2 border border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all text-sm"
-                  placeholder="admin@haqms.com"
-                />
-              </div>
+              <input
+                id="email"
+                name="email"
+                type="text"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="field pl-10 text-gray-900 placeholder-gray-400"
+                placeholder="admin@haqms.com"
+              />
             </div>
+          </div>
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                Password
-              </label>
-              <div className="mt-1 relative rounded-lg shadow-sm">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <Lock className="h-5 w-5" />
-                </div>
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-10 pr-10 py-2 border border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all text-sm"
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none"
-                >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="glow-btn w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-md text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-all duration-300 disabled:opacity-50"
-              >
-                {loading ? 'Signing in...' : 'Sign In'}
-              </button>
-            </div>
-          </form>
-
-          {/* Quick seeded login panel */}
-          <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
-            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Seeded Demo Credentials</h4>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+          {/* Password */}
+          <div>
+            <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-1.5">
+              Password
+            </label>
+            <div className="relative">
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="field pl-10 pr-10 text-gray-900 placeholder-gray-400"
+                placeholder="••••••••"
+              />
               <button
                 type="button"
-                onClick={() => { setEmail('admin@haqms.com'); setPassword('password123'); }}
-                className="text-left p-2 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-500/10 hover:text-teal-600 dark:hover:text-teal-400 transition-colors text-slate-600 dark:text-slate-300"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
               >
-                <strong>Admin:</strong> admin@haqms.com
-              </button>
-              <button
-                type="button"
-                onClick={() => { setEmail('reception1@haqms.com'); setPassword('password123'); }}
-                className="text-left p-2 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-500/10 hover:text-teal-600 dark:hover:text-teal-400 transition-colors text-slate-600 dark:text-slate-300"
-              >
-                <strong>Receptionist:</strong> reception1@haqms.com
-              </button>
-              <button
-                type="button"
-                onClick={() => { setEmail('doctor1@haqms.com'); setPassword('password123'); }}
-                className="text-left p-2 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-500/10 hover:text-teal-600 dark:hover:text-teal-400 transition-colors text-slate-600 dark:text-slate-300"
-              >
-                <strong>Doctor:</strong> doctor1@haqms.com
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="glow-btn w-full py-2.5 text-sm mt-1"
+          >
+            {loading ? 'Signing in…' : 'Sign In →'}
+          </button>
+        </form>
+
+        {/* Demo credentials */}
+        <div className="mt-7 pt-6 border-t border-gray-200">
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Demo Credentials</p>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: 'Admin',        email: 'admin@haqms.com',      color: 'bg-violet-50 border-violet-100 hover:bg-violet-100 text-violet-800' },
+              { label: 'Receptionist', email: 'reception1@haqms.com', color: 'bg-sky-50 border-sky-100 hover:bg-sky-100 text-sky-800' },
+              { label: 'Doctor',       email: 'doctor1@haqms.com',    color: 'bg-emerald-50 border-emerald-100 hover:bg-emerald-100 text-emerald-800' },
+            ].map(({ label, email: e, color }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => { setEmail(e); setPassword('password123'); }}
+                className={`text-left px-3 py-2 rounded-lg border text-xs font-semibold transition-colors ${color}`}
+              >
+                <span className="font-bold">{label}</span>
+                <span className="block text-xxs font-normal opacity-70 mt-0.5">{e}</span>
+              </button>
+            ))}
           </div>
         </div>
       </div>

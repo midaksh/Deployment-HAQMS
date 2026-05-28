@@ -1,81 +1,86 @@
 'use client';
 
 import Link from 'next/link';
-import { Activity, ShieldAlert, MonitorPlay, Users, CalendarDays, ArrowRight } from 'lucide-react';
+import { Activity, MonitorPlay, Users, CalendarDays, ArrowRight, Stethoscope, ClipboardList } from 'lucide-react';
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-screen justify-between py-12 px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto w-full text-center mt-12 sm:mt-20">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 text-sm font-medium mb-6 animate-pulse">
-          <Activity className="h-4 w-4" />
-          Live Queue Tracking Enabled
+    <div className="flex flex-col min-h-screen">
+
+      {/* ── Hero ── */}
+      <section className="flex-1 flex flex-col items-center justify-center px-6 pt-20 pb-16 text-center">
+
+        {/* Live badge */}
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-[#F5F5F7] text-xs font-semibold mb-8 backdrop-blur-sm">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          Live Queue Tracking Active
         </div>
-        
-        <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-teal-600 to-emerald-500 bg-clip-text text-transparent">
-          HAQMS
+
+        {/* Title */}
+        <h1 className="text-5xl sm:text-7xl font-black tracking-tight leading-none mb-4">
+          <span className="text-[#F5F5F7]">HAQ</span><span className="text-indigo-400">MS</span>
         </h1>
-        <p className="text-xl sm:text-2xl font-bold mt-2 text-slate-700 dark:text-slate-200">
+        <p className="text-lg sm:text-xl font-semibold text-[#c5c8d6] mb-4 max-w-xl">
           Hospital Appointment & Queue Management System
         </p>
-        
-        <p className="mt-6 text-lg text-slate-500 dark:text-slate-400 max-w-xl mx-auto">
-          Welcome to the HAQMS testing environment. This portal serves as a deliberately flawed, 
-          fully functional reference application designed to evaluate software engineering candidates.
+        <p className="text-sm text-[#8b90a0] max-w-2xl leading-relaxed mb-12">
+          A modern, full-stack hospital operations platform for appointments, check-ins, and live queue flow.
         </p>
 
-        {/* Action Cards */}
-        <div className="mt-12 grid gap-8 sm:grid-cols-2 max-w-2xl mx-auto">
-          {/* Card 1: Staff Portal */}
+        {/* CTA cards */}
+        <div className="grid gap-5 sm:grid-cols-2 w-full max-w-2xl">
           <Link href="/login" className="group">
-            <div className="glass p-8 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 text-left hover:border-teal-500/50 hover:shadow-teal-500/10 transition-all duration-300 transform hover:-translate-y-1">
-              <div className="p-3 bg-teal-500/10 text-teal-600 dark:text-teal-400 rounded-xl w-fit group-hover:bg-teal-500 group-hover:text-white transition-colors duration-300">
-                <Users className="h-6 w-6" />
+            <div className="glass rounded-2xl p-7 text-left transition-all duration-250 hover:-translate-y-1 hover:shadow-indigo-200/40 hover:shadow-2xl">
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center mb-5 shadow-lg group-hover:scale-110 transition-transform">
+                <Users className="h-5 w-5 text-white" />
               </div>
-              <h2 className="mt-6 text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 Staff Portal
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="h-4 w-4 text-gray-400 group-hover:translate-x-1 group-hover:text-indigo-600 transition-all" />
               </h2>
-              <p className="mt-2 text-slate-500 dark:text-slate-400 text-sm">
-                Access your specialized dashboard. Supports role-based workflows for Administrators, Doctors, and Receptionists.
+              <p className="mt-1.5 text-sm text-gray-500 leading-relaxed">
+                Role-based dashboards for Admins, Doctors, and Receptionists.
               </p>
             </div>
           </Link>
 
-          {/* Card 2: Public Queue Monitor */}
           <Link href="/queue" className="group">
-            <div className="glass p-8 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 text-left hover:border-teal-500/50 hover:shadow-teal-500/10 transition-all duration-300 transform hover:-translate-y-1">
-              <div className="p-3 bg-teal-500/10 text-teal-600 dark:text-teal-400 rounded-xl w-fit group-hover:bg-teal-500 group-hover:text-white transition-colors duration-300">
-                <MonitorPlay className="h-6 w-6" />
+            <div className="glass rounded-2xl p-7 text-left transition-all duration-250 hover:-translate-y-1 hover:shadow-indigo-200/40 hover:shadow-2xl">
+              <div className="w-10 h-10 rounded-xl bg-sky-500 flex items-center justify-center mb-5 shadow-lg group-hover:scale-110 transition-transform">
+                <MonitorPlay className="h-5 w-5 text-white" />
               </div>
-              <h2 className="mt-6 text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 Live Public Monitor
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="h-4 w-4 text-gray-400 group-hover:translate-x-1 group-hover:text-sky-500 transition-all" />
               </h2>
-              <p className="mt-2 text-slate-500 dark:text-slate-400 text-sm">
-                Real-time active queue board tracking patient check-ins and calling tokens by physician. Built with live refresh.
+              <p className="mt-1.5 text-sm text-gray-500 leading-relaxed">
+                Real-time patient calling board auto-synced every 3 seconds.
               </p>
             </div>
           </Link>
         </div>
 
-        {/* Assessment Notice Box */}
-        <div className="mt-16 glass max-w-xl mx-auto p-6 rounded-2xl border border-rose-500/20 shadow-md flex gap-4 text-left">
-          <div className="p-2 bg-rose-500/10 text-rose-500 rounded-lg h-fit">
-            <ShieldAlert className="h-6 w-6" />
-          </div>
-          <div>
-            <h3 className="font-bold text-slate-800 dark:text-slate-100">Assessment Environment Notice</h3>
-            <p className="mt-1 text-slate-500 dark:text-slate-400 text-sm">
-              This repository contains critical architectural, database performance, frontend memory, and security bugs. 
-              Your evaluation criteria will measure your ability to identify, trace, profile, and fix these issues systematically.
-            </p>
-          </div>
+        {/* Feature chips */}
+        <div className="flex flex-wrap justify-center gap-2.5 mt-10">
+          {[
+            { icon: <Stethoscope className="h-3.5 w-3.5" />, label: 'Doctor Worklist' },
+            { icon: <CalendarDays className="h-3.5 w-3.5" />, label: 'Appointment Booking' },
+            { icon: <ClipboardList className="h-3.5 w-3.5" />, label: 'Patient Registry' },
+            { icon: <Activity className="h-3.5 w-3.5" />, label: 'Queue Tokens' },
+          ].map(({ icon, label }) => (
+            <span key={label} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/8 border border-white/12 text-[#9ca3b0] text-xs font-medium">
+              {icon}
+              {label}
+            </span>
+          ))}
         </div>
-      </div>
+      </section>
 
-      <footer className="text-center text-slate-400 dark:text-slate-500 text-xs mt-12">
-        HAQMS v1.0.0-deliberate-bugs &copy; {new Date().getFullYear()} Candidate Evaluation Framework.
+      <footer className="text-center text-[#6b7280] text-xs pb-8">
+        HAQMS Platform · {new Date().getFullYear()}
       </footer>
     </div>
   );

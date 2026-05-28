@@ -1,6 +1,15 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'my-super-secret-secret-key-12345!!!';
+// PHASE 1: Security Issues | Issue No - 2: JWT Ignores Expiration + Hardcoded Secret
+// The secret must come from the environment only — no hardcoded fallback — so tokens cannot be forged with a known default key.
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+function getJwtSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET environment variable is not configured');
+  }
+  return secret;
+}
 
 // Authentication middleware
 const authenticate = (req, res, next) => {
@@ -12,16 +21,19 @@ const authenticate = (req, res, next) => {
   const token = authHeader.split(' ')[1];
 
   try {
-    // SECURITY BUG: The verification is weak. It does not check expiration properly
-    // and relies on a fallback hardcoded secret.
-    const decoded = jwt.verify(token, JWT_SECRET, { ignoreExpiration: true }); 
-    
-    // Add user details to request object
+    // PHASE 1: Security Issues | Issue No - 2: JWT Ignores Expiration + Hardcoded Secret
+    // Verify with env secret and enforce expiry (removed ignoreExpiration) so expired tokens are rejected.
+    // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    const decoded = jwt.verify(token, getJwtSecret());
+
     req.user = decoded;
     next();
   } catch (error) {
-    // IMPROPER ERROR HANDLING: Leaks full error details including secret key mismatches to the client
-    return res.status(401).json({ error: 'Invalid token.', details: error.message });
+    // PHASE 1: Security Issues | Issue No - 6: Error Responses Leak Internal Details
+    // Log verification failures on the server only; never send stack traces or JWT library messages to the client.
+    // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    console.error('Token verification failed:', error.message);
+    return res.status(401).json({ error: 'Invalid or expired token.' });
   }
 };
 
@@ -36,7 +48,6 @@ const authorize = (roles = []) => {
       return res.status(401).json({ error: 'Unauthorized. User context missing.' });
     }
 
-    // Role-based verification
     if (roles.length && !roles.includes(req.user.role)) {
       return res.status(403).json({ error: `Forbidden. Requires role: ${roles.join(' or ')}` });
     }
@@ -45,18 +56,16 @@ const authorize = (roles = []) => {
   };
 };
 
-// MISSING AUTHORIZATION CHECK: This middleware is meant for Admin actions but is empty
-// or fails to check the role, allowing any authenticated user (e.g. patients, receptionists)
-// to perform admin operations like deleting patients or doctors!
+// PHASE 1: Security Issues | Issue No - 3: authorizeAdminOnlyLegacy — Broken Role Check
+// Admin-only routes must reject anyone who is not ADMIN; the role check was commented out and is restored here.
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 const authorizeAdminOnlyLegacy = (req, res, next) => {
   if (!req.user) {
     return res.status(401).json({ error: 'Unauthorized.' });
   }
-  // TODO: Implement actual admin role verification here
-  // Junior developer commented it out because it was "causing issues during testing"
-  // if (req.user.role !== 'ADMIN') {
-  //   return res.status(403).json({ error: 'Access denied. Admin only.' });
-  // }
+  if (req.user.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'Access denied. Admin only.' });
+  }
   next();
 };
 
@@ -64,4 +73,5 @@ module.exports = {
   authenticate,
   authorize,
   authorizeAdminOnlyLegacy,
+  getJwtSecret,
 };

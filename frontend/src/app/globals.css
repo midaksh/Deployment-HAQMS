@@ -1,151 +1,258 @@
 @import "tailwindcss";
 
+/* ─── Design tokens ────────────────────────────────────────────────────────── */
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #0f766e;
-  --primary-foreground: #f8fafc;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #14b8a6;
-  --accent-foreground: #0f172a;
-  --destructive: #ef4444;
-  --destructive-foreground: #f8fafc;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #0f766e;
-  --radius: 0.75rem;
+  --bg-page:       #0c0d14;
+  --bg-panel:      #ffffff;
+  --bg-panel-end:  #f9fafb;
+
+  --text-heading:  #111827;
+  --text-body:     #374151;
+  --text-muted:    #6b7280;
+  --text-on-dark:  #F5F5F7;
+  --text-dim:      #9ca3b0;
+
+  --indigo:        #4f46e5;
+  --indigo-hover:  #4338ca;
+  --indigo-light:  #eef2ff;
+  --indigo-mid:    #c7d2fe;
+
+  --emerald:       #059669;
+  --amber:         #d97706;
+  --rose:          #e11d48;
+
+  --border:        #e5e7eb;
+  --border-mid:    #d1d5db;
+  --ring:          #4f46e5;
+  --radius:        0.75rem;
 }
 
-.dark {
-  --background: #0f172a;
-  --foreground: #f8fafc;
-  --card: #1e293b;
-  --card-foreground: #f8fafc;
-  --popover: #1e293b;
-  --popover-foreground: #f8fafc;
-  --primary: #14b8a6;
-  --primary-foreground: #0f172a;
-  --secondary: #334155;
-  --secondary-foreground: #f8fafc;
-  --muted: #334155;
-  --muted-foreground: #94a3b8;
-  --accent: #0f766e;
-  --accent-foreground: #f8fafc;
-  --destructive: #f87171;
-  --destructive-foreground: #0f172a;
-  --border: #334155;
-  --input: #334155;
-  --ring: #14b8a6;
-}
-
+/* ─── Global body ───────────────────────────────────────────────────────────── */
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: #353535;
+  background-image:
+    radial-gradient(900px circle at 8% -12%, rgba(99,102,241,0.6), transparent 20%),
+    radial-gradient(800px circle at 94% 4%, rgba(56,189,248,0.8), transparent 32%),
+    radial-gradient(600px circle at 50% 90%, rgba(79,70,229,0.9), transparent 5%);
+  color: #F5F5F7;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  letter-spacing: 0.008em;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Custom premium styles */
+/* ─── White glass card (panels/forms) ──────────────────────────────────────── */
 .glass {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(160deg, #ffffff 0%, #f9fafb 100%);
+  border: 1px solid rgba(0,0,0,0.07);
+  box-shadow:
+    0 1px 3px rgba(0,0,0,0.06),
+    0 12px 32px rgba(0,0,0,0.14);
+  /* Ensure all text inside cards is always dark regardless of body color */
+  color: #111827;
 }
 
-.dark .glass {
-  background: rgba(30, 41, 59, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+/* ─── Navbar glass ──────────────────────────────────────────────────────────── */
+.glass-nav {
+  background: rgba(255,255,255,0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(0,0,0,0.07);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1);
 }
 
+/* ─── .gradient-bg on <body> — only adds visual accents, preserves body bg ──── */
+/* Uses background-image so it doesn't override the background-color on body    */
 .gradient-bg {
-  background: radial-gradient(circle at 10% 20%, rgba(20, 184, 166, 0.15) 0%, transparent 40%),
-              radial-gradient(circle at 90% 80%, rgba(15, 118, 110, 0.15) 0%, transparent 40%);
+  background-image:
+    radial-gradient(900px circle at 8% -12%, rgba(99,102,241,0.2), transparent 50%),
+    radial-gradient(800px circle at 94% 4%, rgba(56,189,248,0.12), transparent 52%),
+    radial-gradient(600px circle at 50% 90%, rgba(79,70,229,0.1), transparent 55%);
 }
 
+/* ─── Dashboard page wrapper ────────────────────────────────────────────────── */
+/* Dashboard sits on a soft off-white surface so white cards float above it */
+.dashboard-page {
+  background-color: #f0f2f8;
+  background-image:
+    radial-gradient(700px circle at 5% 0%, rgba(99,102,241,0.06), transparent 48%),
+    radial-gradient(600px circle at 92% 100%, rgba(79,70,229,0.05), transparent 55%);
+  min-height: 100vh;
+  color: #111827;
+}
+
+/* ─── Tab pill rail ──────────────────────────────────────────────────────────── */
+.dashboard-tabs {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 0.3rem 0.5rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  flex-wrap: wrap;
+}
+
+.dashboard-tab {
+  color: #6b7280;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  transition: all 0.18s ease;
+}
+
+.dashboard-tab:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.dashboard-tab-active {
+  background: #4f46e5;
+  color: #ffffff !important;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(79,70,229,0.3);
+}
+
+/* ─── Primary CTA button ─────────────────────────────────────────────────────── */
+.btn-primary {
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  box-shadow: 0 4px 14px rgba(79,70,229,0.32);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
+  box-shadow: 0 6px 20px rgba(79,70,229,0.42);
+  transform: translateY(-1px);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ─── glow-btn ──────────────────────────────────────────────────────────────── */
 .glow-btn {
   position: relative;
   overflow: hidden;
-  transition: all 0.3s ease;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  box-shadow: 0 4px 14px rgba(79,70,229,0.28);
 }
 
 .glow-btn::after {
   content: '';
   position: absolute;
   top: 0;
-  left: -50%;
+  left: -60%;
   width: 200%;
   height: 100%;
   background: linear-gradient(
     to right,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.3) 50%,
-    rgba(255, 255, 255, 0) 100%
+    rgba(255,255,255,0) 0%,
+    rgba(255,255,255,0.22) 50%,
+    rgba(255,255,255,0) 100%
   );
-  transform: skewX(-25deg);
-  transition: 0.75s;
+  transform: skewX(-20deg);
+  transition: 0.6s;
   opacity: 0;
 }
 
-.glow-btn:hover::after {
+.glow-btn:hover:not(:disabled)::after {
   opacity: 1;
-  left: 125%;
+  left: 130%;
 }
 
-/* Custom loading pulse */
+.glow-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(79,70,229,0.38);
+}
+
+.glow-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  background: #9ca3af;
+  box-shadow: none;
+}
+
+/* ─── Input base ──────────────────────────────────────────────────────────────── */
+.field {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  color: #111827;
+  font-size: 0.875rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.field::placeholder { color: #9ca3af; }
+
+.field:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79,70,229,0.14);
+}
+
+/* Ensure all native inputs/selects inside glass panels show dark text + placeholder */
+.glass input,
+.glass select,
+.glass textarea {
+  color: #111827;
+}
+
+.glass input::placeholder,
+.glass textarea::placeholder {
+  color: #9ca3af;
+}
+
+/* Pagination / generic small buttons inside cards */
+.glass button:not(.glow-btn):not(.btn-primary) {
+  color: inherit;
+}
+
+/* ─── Status badges ───────────────────────────────────────────────────────────── */
+.badge-success  { background:#d1fae5; color:#065f46; }
+.badge-pending  { background:#fef9c3; color:#92400e; }
+.badge-cancelled{ background:#fee2e2; color:#9f1239; }
+
+/* ─── Loading pulse ───────────────────────────────────────────────────────────── */
 .pulse-loader {
   display: inline-block;
   position: relative;
-  width: 80px;
-  height: 80px;
+  width: 72px;
+  height: 72px;
 }
+
 .pulse-loader div {
   position: absolute;
-  border: 4px solid var(--primary);
+  border: 4px solid #4f46e5;
   opacity: 1;
   border-radius: 50%;
-  animation: pulse-loader-anim 1s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+  animation: pulse-anim 1s cubic-bezier(0,0.2,0.8,1) infinite;
 }
+
 .pulse-loader div:nth-child(2) {
   animation-delay: -0.5s;
 }
-@keyframes pulse-loader-anim {
-  0% {
-    top: 36px;
-    left: 36px;
-    width: 0;
-    height: 0;
-    opacity: 0;
-  }
-  4.9% {
-    top: 36px;
-    left: 36px;
-    width: 0;
-    height: 0;
-    opacity: 0;
-  }
-  5% {
-    top: 36px;
-    left: 36px;
-    width: 0;
-    height: 0;
-    opacity: 1;
-  }
-  100% {
-    top: 0px;
-    left: 0px;
-    width: 72px;
-    height: 72px;
-    opacity: 0;
-  }
+
+@keyframes pulse-anim {
+  0%   { top:32px; left:32px; width:0;  height:0;  opacity:0; }
+  4.9% { top:32px; left:32px; width:0;  height:0;  opacity:0; }
+  5%   { top:32px; left:32px; width:0;  height:0;  opacity:1; }
+  100% { top:0;    left:0;    width:72px; height:72px; opacity:0; }
 }
+
+/* ─── Tiny text utility ──────────────────────────────────────────────────────── */
+.text-xxs { font-size: 0.65rem; line-height: 1rem; }

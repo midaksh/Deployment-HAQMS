@@ -1,0 +1,122 @@
+// PHASE 3: Database Optimization | Issue No - 3: Missing Database Indexes
+// Added Prisma indexes on high-frequency filter/join/sort columns to reduce full table scans.
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  RECEPTIONIST
+  DOCTOR
+}
+
+enum AppointmentStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum QueueTokenStatus {
+  WAITING
+  CALLING
+  COMPLETED
+  SKIPPED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      UserRole @default(RECEPTIONIST)
+  doctor    Doctor?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Patient {
+  id             String        @id @default(cuid())
+  name           String
+  email          String?
+  phoneNumber    String
+  age            Int
+  gender         String
+  medicalHistory String?
+  appointments   Appointment[]
+  queueTokens    QueueToken[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([name])
+  @@index([phoneNumber])
+  @@index([email])
+  @@index([gender])
+  @@index([createdAt])
+}
+
+model Doctor {
+  id              String        @id @default(cuid())
+  userId          String        @unique
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  specialization  String
+  department      String
+  experience      Int
+  consultationFee Int
+  appointments    Appointment[]
+  queueTokens     QueueToken[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([name])
+  @@index([specialization])
+  @@index([department])
+}
+
+model Appointment {
+  id              String            @id @default(cuid())
+  patientId       String
+  doctorId        String
+  appointmentDate DateTime
+  reason          String?
+  status          AppointmentStatus @default(PENDING)
+  patient         Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor          Doctor            @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  queueTokens     QueueToken[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([doctorId])
+  @@index([patientId])
+  @@index([status])
+  @@index([appointmentDate])
+  @@index([doctorId, appointmentDate])
+}
+
+model QueueToken {
+  id            String          @id @default(cuid())
+  tokenNumber   Int
+  patientId     String
+  doctorId      String
+  appointmentId String?
+  status        QueueTokenStatus @default(WAITING)
+  patient       Patient         @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor        Doctor          @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  appointment   Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([doctorId])
+  @@index([patientId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([doctorId, createdAt])
+  @@index([doctorId, tokenNumber])
+}

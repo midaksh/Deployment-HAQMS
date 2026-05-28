@@ -13,50 +13,61 @@ router.get('/doctor-stats', authenticate, async (req, res) => {
   try {
     const start = Date.now();
 
-    // 1. Fetch all doctors
-    const doctors = await prisma.doctor.findMany();
-    const reportData = [];
+    // PHASE 2: Backend Performance & Concurrency | Issue No - 3: Slow nested-loop report endpoint
+    // Replace per-doctor sequential queries (and artificial delays) with grouped aggregations and a single merge pass.
+    // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-    // 2. Loop through every doctor and query databases sequentially!
-    for (const doc of doctors) {
-      console.log(`[SLOW REPORT] Querying stats sequentially for doctor: ${doc.name}`);
-
-      // Count total appointments
-      const totalAppointments = await prisma.appointment.count({
-        where: { doctorId: doc.id },
-      });
-
-      // Count completed appointments
-      const completedAppointments = await prisma.appointment.count({
-        where: { doctorId: doc.id, status: 'COMPLETED' },
-      });
-
-      // Count cancelled appointments
-      const cancelledAppointments = await prisma.appointment.count({
-        where: { doctorId: doc.id, status: 'CANCELLED' },
-      });
-
-      // Fetch queue tokens count today
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const queueTokensCount = await prisma.queueToken.count({
-        where: {
-          doctorId: doc.id,
-          createdAt: { gte: today },
+    const [doctors, appointmentStats, queueStats] = await Promise.all([
+      prisma.doctor.findMany({
+        select: {
+          id: true,
+          name: true,
+          specialization: true,
+          department: true,
+          consultationFee: true,
         },
-      });
+      }),
+      prisma.appointment.groupBy({
+        by: ['doctorId', 'status'],
+        _count: { _all: true },
+      }),
+      prisma.queueToken.groupBy({
+        by: ['doctorId'],
+        where: { createdAt: { gte: today } },
+        _count: { _all: true },
+      }),
+    ]);
 
-      // Calculate total potential revenue
-      const appointmentsList = await prisma.appointment.findMany({
-        where: { doctorId: doc.id, status: 'COMPLETED' },
-      });
-      const revenue = appointmentsList.length * doc.consultationFee;
+    const queueCountByDoctorId = new Map(
+      queueStats.map((row) => [row.doctorId, row._count._all])
+    );
 
-      // Add artifical wait to simulate load under scaled database
-      // "Ensures database connection doesn't drop" - junior dev comment
-      await new Promise(r => setTimeout(r, 80));
+    const apptCountByDoctorId = new Map();
+    const completedCountByDoctorId = new Map();
+    const cancelledCountByDoctorId = new Map();
 
-      reportData.push({
+    for (const row of appointmentStats) {
+      const prevTotal = apptCountByDoctorId.get(row.doctorId) || 0;
+      apptCountByDoctorId.set(row.doctorId, prevTotal + row._count._all);
+
+      if (row.status === 'COMPLETED') {
+        completedCountByDoctorId.set(row.doctorId, row._count._all);
+      }
+      if (row.status === 'CANCELLED') {
+        cancelledCountByDoctorId.set(row.doctorId, row._count._all);
+      }
+    }
+
+    const reportData = doctors.map((doc) => {
+      const totalAppointments = apptCountByDoctorId.get(doc.id) || 0;
+      const completedAppointments = completedCountByDoctorId.get(doc.id) || 0;
+      const cancelledAppointments = cancelledCountByDoctorId.get(doc.id) || 0;
+      const todayQueueSize = queueCountByDoctorId.get(doc.id) || 0;
+      const revenue = completedAppointments * (doc.consultationFee || 0);
+
+      return {
         id: doc.id,
         name: doc.name,
         specialization: doc.specialization,
@@ -64,10 +75,10 @@ router.get('/doctor-stats', authenticate, async (req, res) => {
         totalAppointments,
         completedAppointments,
         cancelledAppointments,
-        todayQueueSize: queueTokensCount,
+        todayQueueSize,
         revenue,
-      });
-    }
+      };
+    });
 
     const durationMs = Date.now() - start;
 
@@ -77,7 +88,11 @@ router.get('/doctor-stats', authenticate, async (req, res) => {
       data: reportData,
     });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to generate report', details: error.message });
+    // PHASE 1: Security Issues | Issue No - 6: Error Responses Leak Internal Details
+    // Keep server-side logs, but return a consistent generic client error.
+    // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    console.error('Failed to generate report:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 

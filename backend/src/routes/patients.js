@@ -5,45 +5,49 @@ const { authenticate, authorizeAdminOnlyLegacy } = require('../middleware/auth')
 const router = express.Router();
 const prisma = new PrismaClient();
 
+// PHASE 1: Security Issues | Issue No - 6: Error Responses Leak Internal Details
+// Route handlers below return generic error messages; internal details are logged with console.error only.
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
 // GET /api/patients
 // Get all patients with search, filtering, and INEFICIENT IN-MEMORY PAGINATION
 router.get('/', authenticate, async (req, res) => {
   try {
     const { search, gender } = req.query;
-    
-    // Inefficient: Retrieve all matching rows without take/skip limits from the database.
-    // Scales poorly as patient directory grows.
-    const allPatients = await prisma.patient.findMany({
-      orderBy: { createdAt: 'desc' },
-    });
 
-    let filteredPatients = allPatients;
-
-    // In-memory filter for search (checks name/phone/email)
-    if (search) {
-      const query = search.toLowerCase();
-      filteredPatients = filteredPatients.filter(
-        (p) =>
-          p.name.toLowerCase().includes(query) ||
-          p.phoneNumber.includes(query) ||
-          (p.email && p.email.toLowerCase().includes(query))
-      );
-    }
-
-    // In-memory filter for gender
-    if (gender && gender !== 'All') {
-      filteredPatients = filteredPatients.filter(
-        (p) => p.gender.toLowerCase() === gender.toLowerCase()
-      );
-    }
-
-    // In-memory pagination setup
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 5;
+    // PHASE 3: Database Optimization | Issue No - 1: In-memory filtering and pagination on patients
+    // Push search/filter/pagination to SQL using Prisma where/skip/take so large datasets don't load fully into memory.
+    // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.max(parseInt(req.query.limit, 10) || 5, 1);
     const offset = (page - 1) * limit;
-    
-    const paginatedResult = filteredPatients.slice(offset, offset + limit);
-    const totalPages = Math.ceil(filteredPatients.length / limit);
+
+    const where = {};
+
+    if (search && search.trim()) {
+      const query = search.trim();
+      where.OR = [
+        { name: { contains: query, mode: 'insensitive' } },
+        { phoneNumber: { contains: query } },
+        { email: { contains: query, mode: 'insensitive' } },
+      ];
+    }
+
+    if (gender && gender !== 'All') {
+      where.gender = { equals: gender, mode: 'insensitive' };
+    }
+
+    const [paginatedResult, totalPatients] = await Promise.all([
+      prisma.patient.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit,
+      }),
+      prisma.patient.count({ where }),
+    ]);
+
+    const totalPages = Math.ceil(totalPatients / limit) || 1;
 
     // Inconsistent Response style
     res.json({
@@ -52,12 +56,13 @@ router.get('/', authenticate, async (req, res) => {
       pagination: {
         page,
         limit,
-        totalPatients: filteredPatients.length,
+        totalPatients,
         totalPages,
       },
     });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch patients', details: error.message });
+    console.error('Failed to fetch patients:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -79,7 +84,8 @@ router.get('/:id', authenticate, async (req, res) => {
 
     res.json(patient);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('Failed to fetch patient:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -108,13 +114,16 @@ router.post('/', authenticate, async (req, res) => {
 
     res.status(201).json(patient);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to register patient', details: error.message });
+    console.error('Failed to register patient:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
-// DELETE /api/patients/:id
-// SECURITY BUG: The route relies on authorizeAdminOnlyLegacy, which has the bypassed admin validation check!
-// This allows any receptionist or doctor to delete a patient.
+// DELETE /api/patients/:id (admin only — enforced by authorizeAdminOnlyLegacy)
+// The Patient model uses onDelete: Restrict on its Appointment and QueueToken relations,
+// so a bare prisma.patient.delete() throws a foreign-key violation (P2003) for any patient
+// who has history.  We must cascade-delete child records explicitly inside a transaction
+// before removing the patient row.
 router.delete('/:id', authenticate, authorizeAdminOnlyLegacy, async (req, res) => {
   try {
     const { id } = req.params;
@@ -124,11 +133,16 @@ router.delete('/:id', authenticate, authorizeAdminOnlyLegacy, async (req, res) =
       return res.status(404).json({ error: 'Patient not found' });
     }
 
-    await prisma.patient.delete({ where: { id } });
+    await prisma.$transaction([
+      prisma.queueToken.deleteMany({ where: { patientId: id } }),
+      prisma.appointment.deleteMany({ where: { patientId: id } }),
+      prisma.patient.delete({ where: { id } }),
+    ]);
 
-    res.json({ message: `Successfully deleted patient ${patient.name}` });
+    res.json({ message: `Successfully deleted patient and ALL RECORDS with it! ${patient.name}` });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to delete patient', details: error.message });
+    console.error('Failed to delete patient:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
